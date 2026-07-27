@@ -286,6 +286,8 @@ public:
         DialogWindow::LaunchOptions o;
 
         int maxNumInputs = 0, maxNumOutputs = 0;
+        constexpr int maxStandaloneHardwareInputChannels = 64;
+        constexpr int maxStandaloneHardwareOutputChannels = 64;
 
         if (channelConfiguration.size() > 0)
         {
@@ -296,13 +298,16 @@ public:
         }
 
         if (auto* bus = processor->getBus (true, 0))
-            maxNumInputs = jmax (0, bus->getDefaultLayout().size());
+            maxNumInputs = jmax (maxNumInputs, bus->getDefaultLayout().size());
 
         if (auto* bus = processor->getBus (false, 0))
-            maxNumOutputs = jmax (0, bus->getDefaultLayout().size());
+            maxNumOutputs = jmax (maxNumOutputs, bus->getDefaultLayout().size());
+
+        maxNumInputs = jmax (maxNumInputs, maxStandaloneHardwareInputChannels);
+        maxNumOutputs = jmax (maxNumOutputs, maxStandaloneHardwareOutputChannels);
 
         auto content = std::make_unique<SettingsComponent> (*this, deviceManager, maxNumInputs, maxNumOutputs);
-        content->setSize (500, 550);
+        content->setSize (560, 620);
         content->setToRecommendedSize();
 
         o.content.setOwned (content.release());
@@ -311,7 +316,7 @@ public:
         o.dialogBackgroundColour        = o.content->getLookAndFeel().findColour (ResizableWindow::backgroundColourId);
         o.escapeKeyTriggersCloseButton  = true;
         o.useNativeTitleBar             = true;
-        o.resizable                     = false;
+        o.resizable                     = true;
 
         o.launchAsync();
     }
@@ -473,7 +478,7 @@ private:
                               0, maxAudioOutputChannels,
                               true,
                               (pluginHolder.processor.get() != nullptr && pluginHolder.processor->producesMidi()),
-                              true, false),
+                              false, false),
               shouldMuteLabel  ("Feedback Loop:", "Feedback Loop:"),
               shouldMuteButton ("Mute audio input")
         {
